@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "AI Web-to-Sheet",
+  "version": "0.1.0",
+  "description": "Extract structured data from any webpage to CSV, TSV, or Google Sheets using AI.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "AI Web-to-Sheet"
+  }
+}
