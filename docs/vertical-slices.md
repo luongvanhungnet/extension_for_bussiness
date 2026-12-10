@@ -72,3 +72,31 @@ Each slice is an independent, testable vertical unit from UI/trigger to output.
   - Exceeding the rate limit returns 429 with `Retry-After`; oversized bodies return 413; malformed `schema` returns 400.
   - No API keys in source or `wrangler.toml`; README documents secret setup.
   - Integration tests cover CORS, rate limit, size limit, and validation; all checks (`typecheck`, `lint`, `test`, `build`) pass.
+
+## Slice 13: Static Site Scaffold & Landing Page (`site/`)
+- **Scope:** Create a lightweight static site in `site/` (plain HTML/CSS, no framework) deployable to Cloudflare Pages: shared header/footer, landing page (value proposition, demo GIF placeholder, "Add to Chrome" CTA), and a `pages:deploy` script in `package.json`.
+- **Acceptance Criteria:**
+  - `site/index.html` renders with header/footer links to Guide, FAQ, Pricing, Feedback, Privacy, Terms, and Refund pages.
+  - Unit tests verify every footer/header link points to an existing file in `site/` (no broken links) and every page has `<title>` and meta description.
+  - No secrets or API keys in `site/`; all checks (`typecheck`, `lint`, `test`, `build`) pass.
+
+## Slice 14: Legal Pages: Privacy Policy, Terms of Service, Refund Policy (`site/legal/`)
+- **Scope:** Add `privacy.html`, `terms.html`, and `refund.html` covering data sent to the Worker/AI providers (DeepSeek, etc.), no-retention policy, payment processor (Lemon Squeezy/Polar as Merchant of Record), license terms, AI accuracy disclaimer, and contact email. Mark templates "review with a lawyer before launch".
+- **Acceptance Criteria:**
+  - Privacy policy lists: data collected, purpose, third-party processors, retention, user rights, contact; satisfies Chrome Web Store user-data disclosure requirements.
+  - Each page shows a "Last updated" date.
+  - Tests verify the three pages exist and contain required section headings; all checks pass.
+
+## Slice 15: Guide, FAQ, Pricing & Feedback Pages (`site/`)
+- **Scope:** `guide.html` (install → choose preset → extract → export → activate license), `faq.html` (quota, supported sites, restricted pages, license activation, refunds), `pricing.html` (Free vs Pro, CTA to hosted Lemon Squeezy/Polar checkout), and `feedback.html` (embedded form or `mailto:` link).
+- **Acceptance Criteria:**
+  - Pricing CTA links to the real checkout URL, matching `UPGRADE_URL` (single source of truth exported from one config, no duplicated URL).
+  - FAQ answers match actual behavior (free daily limit value matches `DEFAULT_FREE_DAILY_LIMIT`).
+  - Tests verify pricing CTA URL equals `UPGRADE_URL` and FAQ quota number equals `DEFAULT_FREE_DAILY_LIMIT`; all checks pass.
+
+## Slice 16: Extension ↔ Site Wiring (`extension/` + `src/shared`)
+- **Scope:** Add a `SITE_URLS` config (guide, faq, privacy, terms, pricing, feedback); set `UPGRADE_URL` to the pricing/checkout page; add a localized popup footer with Guide / FAQ / Privacy / Terms links (`target="_blank" rel="noopener noreferrer"`); register `chrome.runtime.setUninstallURL` to the feedback page; open the guide on first install via `chrome.runtime.onInstalled`.
+- **Acceptance Criteria:**
+  - Popup footer links render localized labels in all 15 locales and open site pages in a new tab.
+  - Uninstall URL is set to the feedback page; guide opens only on `reason === 'install'` (not on update).
+  - Unit tests cover link rendering, uninstall URL registration, and install-only guide opening; all checks (`typecheck`, `lint`, `test`, `build`) pass.
