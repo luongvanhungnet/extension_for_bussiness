@@ -27,6 +27,17 @@
         <button id="extract-btn" type="button" class="primary-btn">Extract Data</button>
       </section>
 
+      <section id="license-section" class="license-section">
+        <label for="license-input" id="license-label">License key</label>
+        <div class="license-row">
+          <input id="license-input" type="password" autocomplete="off" maxlength="256" placeholder="Enter your license key" />
+          <button id="activate-btn" type="button">Activate</button>
+        </div>
+      </section>
+      <p id="license-status" class="license-status" aria-live="polite"></p>
+      <p id="quota-text" class="quota-text"></p>
+      <a id="upgrade-link" class="upgrade-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Upgrade now</a>
+
       <p id="status-text" class="status-text">Select a preset and click Extract Data to preview results.</p>
 
       <section class="preview-wrapper">

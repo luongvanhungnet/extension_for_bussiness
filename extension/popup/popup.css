@@ -106,3 +106,31 @@ button:disabled {
   gap: 8px;
   justify-content: flex-end;
 }
+
+.license-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.license-row {
+  display: flex;
+  gap: 6px;
+}
+
+.license-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.license-status,
+.quota-text {
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.upgrade-link {
+  display: inline-block;
+  font-weight: 600;
+}

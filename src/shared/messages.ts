@@ -16,9 +16,43 @@ export interface ExtractMessage {
   preset: PresetKey;
 }
 
+export type ErrorCode = 'quotaExceeded' | 'invalidLicense' | 'licenseNetworkError';
+
 export type ExtractResponse =
   | { ok: true; cached: boolean; result: ExtractionResult }
-  | { ok: false; error: string };
+  | { ok: false; error: string; errorCode?: ErrorCode };
+
+export interface ActivateLicenseMessage {
+  type: 'ACTIVATE_LICENSE';
+  licenseKey: string;
+}
+
+export type ActivateLicenseResponse = { ok: true } | { ok: false; errorCode: ErrorCode };
+
+export interface GetStatusMessage {
+  type: 'GET_STATUS';
+}
+
+/** `remaining` is null when licensed (unlimited). */
+export interface StatusResponse {
+  ok: true;
+  licensed: boolean;
+  remaining: number | null;
+  dailyLimit: number;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+export function isActivateLicenseMessage(value: unknown): value is ActivateLicenseMessage {
+  const msg = asRecord(value);
+  return msg?.type === 'ACTIVATE_LICENSE' && typeof msg.licenseKey === 'string';
+}
+
+export function isGetStatusMessage(value: unknown): value is GetStatusMessage {
+  return asRecord(value)?.type === 'GET_STATUS';
+}
 
 export const PRESET_SCHEMAS: Record<PresetKey, ExtractSchema | undefined> = {
   ecommerce: { name: 'string', price: 'string', rating: 'string', url: 'string' },

@@ -155,7 +155,9 @@ describe('popup extract button', () => {
     const mod = await setup();
 
     const run = mod.runExtraction();
-    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'EXTRACT' })),
+    );
     expect(status()).toBe(en.extractingStatus);
     expect(btn('extract-btn').disabled).toBe(true);
     expect(sendMessage).toHaveBeenCalledWith({
@@ -189,7 +191,7 @@ describe('popup extract button', () => {
     const mod = await setup();
     await mod.runExtraction();
     expect(status()).toBe(`${en.errorPrefix} ${en.restrictedPageError}`);
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'EXTRACT' }));
   });
 
   it('shows localized error when page has no readable text', async () => {
@@ -199,7 +201,7 @@ describe('popup extract button', () => {
     const mod = await setup();
     await mod.runExtraction();
     expect(status()).toBe(`${en.errorPrefix} ${en.noReadableTextError}`);
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'EXTRACT' }));
   });
 
   it('wires click on #extract-btn', async () => {

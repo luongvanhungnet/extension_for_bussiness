@@ -1,9 +1,14 @@
 import { getCachedExtraction, setCachedExtraction, type StorageLike } from './cache';
-import { checkAndConsumeQuota } from './quota';
+import { DEFAULT_FREE_DAILY_LIMIT, checkAndConsumeQuota, getRemainingQuota } from './quota';
+import { activateLicense, createLicenseVerifier, isLicensed, type LicenseVerifier } from './license';
 import { WORKER_BASE_URL, WORKER_TIMEOUT_MS } from './config';
 import {
   PRESET_SCHEMAS,
+  isActivateLicenseMessage,
   isExtractMessage,
+  isGetStatusMessage,
+  type ActivateLicenseResponse,
+  type StatusResponse,
   normalizeRows,
   type ExtractResponse,
   type ExtractSchema,
@@ -23,6 +28,13 @@ export interface ExtractRequestOptions<T = unknown> {
 export interface ExtractRequestResult<T = unknown> {
   data: T;
   cached: boolean;
+}
+
+export class QuotaExceededError extends Error {
+  constructor() {
+    super('Daily free quota exceeded. Please activate a license key.');
+    this.name = 'QuotaExceededError';
+  }
 }
 
 /**
@@ -49,7 +61,7 @@ export async function handleExtractRequest<T = unknown>(
   );
 
   if (!quota.allowed) {
-    throw new Error('Daily free quota exceeded. Please activate a license key.');
+    throw new QuotaExceededError();
   }
 
   const data = await options.fetcher(options.content);
@@ -84,13 +96,24 @@ export function createWorkerFetcher(
 export interface MessageHandlerDeps {
   storage: StorageLike;
   fetcher: WorkerFetcher;
-  isLicensed: () => Promise<boolean>;
+  verifier?: LicenseVerifier;
+  isLicensed?: () => Promise<boolean>;
   dailyLimit?: number;
 }
 
-/** Builds the EXTRACT message handler: validates input, applies cache/quota, normalizes rows. */
+export type BackgroundResponse = ExtractResponse | ActivateLicenseResponse | StatusResponse;
+
+export function isBackgroundMessage(message: unknown): boolean {
+  return isExtractMessage(message) || isActivateLicenseMessage(message) || isGetStatusMessage(message);
+}
+
+/** Builds the runtime message handler for EXTRACT, ACTIVATE_LICENSE, and GET_STATUS. */
 export function createMessageHandler(deps: MessageHandlerDeps) {
-  return async (message: unknown): Promise<ExtractResponse> => {
+  const checkLicensed = deps.isLicensed ?? (() => isLicensed(deps.storage));
+  const verifier = deps.verifier ?? createLicenseVerifier();
+  const dailyLimit = deps.dailyLimit ?? DEFAULT_FREE_DAILY_LIMIT;
+
+  async function handleExtract(message: unknown): Promise<ExtractResponse> {
     if (!isExtractMessage(message)) {
       return { ok: false, error: 'Invalid extract request' };
     }
@@ -101,16 +124,38 @@ export function createMessageHandler(deps: MessageHandlerDeps) {
         url: message.url,
         schemaKey: message.preset,
         content: message.content,
-        isLicensed: await deps.isLicensed(),
+        isLicensed: await checkLicensed(),
         fetcher: (content) => deps.fetcher(content, schema),
-        dailyLimit: deps.dailyLimit,
+        dailyLimit,
       });
       return { ok: true, cached, result: normalizeRows(data) };
     } catch (error) {
+      if (error instanceof QuotaExceededError) {
+        return { ok: false, error: error.message, errorCode: 'quotaExceeded' };
+      }
       return { ok: false, error: error instanceof Error ? error.message : 'Extraction failed' };
     }
-  };
+  }
+
+  function handler(message: ActivateLicenseMessageLike): Promise<ActivateLicenseResponse>;
+  function handler(message: GetStatusMessageLike): Promise<StatusResponse>;
+  function handler(message: unknown): Promise<ExtractResponse>;
+  async function handler(message: unknown): Promise<BackgroundResponse> {
+    if (isActivateLicenseMessage(message)) {
+      return activateLicense(deps.storage, verifier, message.licenseKey);
+    }
+    if (isGetStatusMessage(message)) {
+      const licensed = await checkLicensed();
+      const remaining = await getRemainingQuota(deps.storage, licensed, dailyLimit);
+      return { ok: true, licensed, remaining: licensed ? null : remaining, dailyLimit };
+    }
+    return handleExtract(message);
+  }
+  return handler;
 }
+
+type ActivateLicenseMessageLike = { type: 'ACTIVATE_LICENSE'; licenseKey: string };
+type GetStatusMessageLike = { type: 'GET_STATUS' };
 
 function registerRuntimeListener(): void {
   if (typeof chrome === 'undefined' || !chrome.runtime?.onMessage) return;
@@ -118,11 +163,11 @@ function registerRuntimeListener(): void {
   const handler = createMessageHandler({
     storage,
     fetcher: createWorkerFetcher(),
-    isLicensed: async () => (await storage.get('licensed')).licensed === true,
+    verifier: createLicenseVerifier(),
   });
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (!isExtractMessage(message)) return false;
-    void handler(message).then(sendResponse);
+    if (!isBackgroundMessage(message)) return false;
+    void (handler(message) as Promise<BackgroundResponse>).then(sendResponse);
     return true;
   });
 }

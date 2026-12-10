@@ -44,3 +44,9 @@ The extension must support user selection for the following 15 locales:
 - Flow: popup injects `cleanDomText` via `chrome.scripting.executeScript` -> `chrome.runtime.sendMessage({ type: 'EXTRACT', url, content, preset })` -> background (`createMessageHandler`: cache + quota) -> Worker `POST /api/v1/extract`.
 - Functions injected with `executeScript({ func })` must be self-contained (no module-scope references).
 - Worker URL is configured in `extension/background/config.ts` (`WORKER_BASE_URL`); never put API keys in the extension.
+
+## 6. License & Quota Contract
+- Messages: `{ type: 'ACTIVATE_LICENSE', licenseKey }` -> `ActivateLicenseResponse`; `{ type: 'GET_STATUS' }` -> `StatusResponse` (`licensed`, `remaining` (null when licensed), `dailyLimit`).
+- Failures carry an `errorCode` (`quotaExceeded` | `invalidLicense` | `licenseNetworkError`) that doubles as the i18n key; the popup localizes it.
+- `chrome.storage.local` keys: `licensed`, `licenseKey`, `licenseExpiresAt`, `daily_extract_quota`. Read license status only via `isLicensed()` in `extension/background/license.ts`.
+- Network errors during activation never change stored license status. `UPGRADE_URL` lives in `extension/background/config.ts`.

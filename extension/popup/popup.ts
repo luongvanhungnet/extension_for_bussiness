@@ -1,10 +1,14 @@
 import { formatCsv, formatTsv } from './export.js';
 import { getSupportedLocales, t, type LocaleCode } from './i18n.js';
 import { cleanDomText } from '../content/dom-cleaner.js';
+import { UPGRADE_URL } from '../background/config.js';
 import {
   isPresetKey,
+  type ActivateLicenseResponse,
+  type ErrorCode,
   type ExtractMessage,
   type ExtractResponse,
+  type StatusResponse,
   type ExtractionResult,
 } from '../../src/shared/messages.js';
 
@@ -14,6 +18,7 @@ const RESTRICTED_URL = /^(chrome|chrome-extension|edge|about|devtools|view-sourc
 
 let currentLocale: LocaleCode = 'en';
 let currentResult: ExtractionResult = { headers: [], rows: [] };
+let currentStatus: StatusResponse | null = null;
 
 function getElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -35,6 +40,11 @@ function applyTranslations(locale: LocaleCode): void {
   getElement('extract-btn').textContent = t(locale, 'extractButton');
   getElement('copy-tsv-btn').textContent = t(locale, 'copyTsvButton');
   getElement('download-csv-btn').textContent = t(locale, 'downloadCsvButton');
+  getElement('license-label').textContent = t(locale, 'licenseLabel');
+  getElement<HTMLInputElement>('license-input').placeholder = t(locale, 'licensePlaceholder');
+  getElement('activate-btn').textContent = t(locale, 'activateButton');
+  getElement('upgrade-link').textContent = t(locale, 'upgradeLink');
+  renderStatus();
 
   if (currentResult.rows.length === 0) {
     getElement('status-text').textContent = t(locale, 'emptyState');
@@ -125,7 +135,85 @@ export function initPopup(): void {
     void runExtraction();
   });
 
+  getElement<HTMLButtonElement>('activate-btn').addEventListener('click', () => {
+    void activateLicenseKey();
+  });
+  getElement<HTMLAnchorElement>('upgrade-link').href = UPGRADE_URL;
+
   renderPreviewTable(currentResult);
+  void refreshStatus();
+}
+
+function errorMessage(code: ErrorCode): string {
+  return t(currentLocale, code);
+}
+
+function showUpgrade(visible: boolean): void {
+  getElement('upgrade-link').hidden = !visible;
+}
+
+function renderStatus(): void {
+  const quotaText = getElement('quota-text');
+  if (!currentStatus) {
+    quotaText.textContent = '';
+    return;
+  }
+  getElement('license-section').hidden = currentStatus.licensed;
+  if (currentStatus.licensed) {
+    quotaText.textContent = t(currentLocale, 'licensedBadge');
+    showUpgrade(false);
+    return;
+  }
+  const remaining = currentStatus.remaining ?? 0;
+  quotaText.textContent = t(currentLocale, 'quotaRemaining')
+    .replace('{n}', String(remaining))
+    .replace('{limit}', String(currentStatus.dailyLimit));
+  showUpgrade(remaining <= 0);
+}
+
+/** Fetches license + quota status from the background and updates the UI. */
+export async function refreshStatus(): Promise<void> {
+  try {
+    const response = (await chrome.runtime.sendMessage({ type: 'GET_STATUS' })) as StatusResponse | undefined;
+    if (response?.ok && typeof response.licensed === 'boolean') {
+      currentStatus = response;
+      renderStatus();
+    }
+  } catch {
+    // Status is informational; extraction still enforces quota in the background.
+  }
+}
+
+/** Sends the entered license key to the background for verification. */
+export async function activateLicenseKey(): Promise<void> {
+  const input = getElement<HTMLInputElement>('license-input');
+  const button = getElement<HTMLButtonElement>('activate-btn');
+  const licenseStatus = getElement('license-status');
+  const licenseKey = input.value.trim();
+  if (!licenseKey) {
+    licenseStatus.textContent = errorMessage('invalidLicense');
+    return;
+  }
+
+  button.disabled = true;
+  licenseStatus.textContent = t(currentLocale, 'activatingStatus');
+  try {
+    const response = (await chrome.runtime.sendMessage({
+      type: 'ACTIVATE_LICENSE',
+      licenseKey,
+    })) as ActivateLicenseResponse | undefined;
+    if (response?.ok) {
+      input.value = '';
+      licenseStatus.textContent = t(currentLocale, 'licenseActivated');
+    } else {
+      licenseStatus.textContent = errorMessage(response?.errorCode ?? 'licenseNetworkError');
+    }
+  } catch {
+    licenseStatus.textContent = errorMessage('licenseNetworkError');
+  } finally {
+    button.disabled = false;
+  }
+  await refreshStatus();
 }
 
 function setStatus(text: string): void {
@@ -165,7 +253,10 @@ export async function runExtraction(): Promise<void> {
     };
     const response = (await chrome.runtime.sendMessage(message)) as ExtractResponse | undefined;
     if (!response) throw new Error('No response from background.');
-    if (!response.ok) throw new Error(response.error);
+    if (!response.ok) {
+      if (response.errorCode === 'quotaExceeded') showUpgrade(true);
+      throw new Error(response.errorCode ? errorMessage(response.errorCode) : response.error);
+    }
 
     setExtractionResult(response.result);
     setStatus(
@@ -176,6 +267,7 @@ export async function runExtraction(): Promise<void> {
     setStatus(`${t(currentLocale, 'errorPrefix')} ${reason}`);
   } finally {
     extractBtn.disabled = false;
+    void refreshStatus();
   }
 }
 
