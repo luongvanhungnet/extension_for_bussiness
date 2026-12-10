@@ -135,7 +135,7 @@ function setStatus(text: string): void {
 async function readActiveTab(): Promise<{ url: string; content: string }> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url || RESTRICTED_URL.test(tab.url)) {
-    throw new Error('This page cannot be extracted.');
+    throw new Error(t(currentLocale, 'restrictedPageError'));
   }
   const [injection] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
@@ -143,7 +143,7 @@ async function readActiveTab(): Promise<{ url: string; content: string }> {
   });
   const content = typeof injection?.result === 'string' ? injection.result : '';
   if (!content.trim()) {
-    throw new Error('No readable text found on this page.');
+    throw new Error(t(currentLocale, 'noReadableTextError'));
   }
   return { url: tab.url, content };
 }

@@ -72,6 +72,8 @@ export interface TranslationDictionary {
   successStatus: string;
   emptyState: string;
   errorPrefix: string;
+  restrictedPageError: string;
+  noReadableTextError: string;
 }
 
 export type TranslationKey = keyof TranslationDictionary;
@@ -93,6 +95,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Extraction complete!',
     emptyState: 'Select a preset and click Extract Data to preview results.',
     errorPrefix: 'Error:',
+    restrictedPageError: 'This page cannot be extracted.',
+    noReadableTextError: 'No readable text found on this page.',
   },
   es: {
     appTitle: 'AI Web-to-Sheet',
@@ -110,6 +114,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: '¡Extracción completada!',
     emptyState: 'Selecciona un preajuste y haz clic en Extraer datos.',
     errorPrefix: 'Error:',
+    restrictedPageError: 'No se puede extraer esta página.',
+    noReadableTextError: 'No se encontró texto legible en esta página.',
   },
   de: {
     appTitle: 'AI Web-to-Sheet',
@@ -127,6 +133,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Extraktion abgeschlossen!',
     emptyState: 'Vorlage wählen und auf Daten extrahieren klicken.',
     errorPrefix: 'Fehler:',
+    restrictedPageError: 'Diese Seite kann nicht extrahiert werden.',
+    noReadableTextError: 'Auf dieser Seite wurde kein lesbarer Text gefunden.',
   },
   fr: {
     appTitle: 'AI Web-to-Sheet',
@@ -144,6 +152,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Extraction terminée !',
     emptyState: 'Sélectionnez un modèle et cliquez sur Extraire les données.',
     errorPrefix: 'Erreur :',
+    restrictedPageError: 'Cette page ne peut pas être extraite.',
+    noReadableTextError: 'Aucun texte lisible trouvé sur cette page.',
   },
   ja: {
     appTitle: 'AI Web-to-Sheet',
@@ -161,6 +171,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: '抽出が完了しました！',
     emptyState: 'プリセットを選択して「データを抽出」をクリックしてください。',
     errorPrefix: 'エラー:',
+    restrictedPageError: 'このページは抽出できません。',
+    noReadableTextError: 'このページに読み取り可能なテキストが見つかりません。',
   },
   pt_BR: {
     appTitle: 'AI Web-to-Sheet',
@@ -178,6 +190,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Extração concluída!',
     emptyState: 'Selecione uma predefinição e clique em Extrair dados.',
     errorPrefix: 'Erro:',
+    restrictedPageError: 'Esta página não pode ser extraída.',
+    noReadableTextError: 'Nenhum texto legível encontrado nesta página.',
   },
   zh_CN: {
     appTitle: 'AI Web-to-Sheet',
@@ -195,6 +209,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: '提取完成！',
     emptyState: '选择预设并点击“提取数据”以预览结果。',
     errorPrefix: '错误：',
+    restrictedPageError: '无法提取此页面。',
+    noReadableTextError: '此页面未找到可读文本。',
   },
   ko: {
     appTitle: 'AI Web-to-Sheet',
@@ -212,6 +228,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: '추출이 완료되었습니다!',
     emptyState: '프리셋을 선택하고 데이터 추출을 클릭하세요.',
     errorPrefix: '오류:',
+    restrictedPageError: '이 페이지는 추출할 수 없습니다.',
+    noReadableTextError: '이 페이지에서 읽을 수 있는 텍스트를 찾을 수 없습니다.',
   },
   it: {
     appTitle: 'AI Web-to-Sheet',
@@ -229,6 +247,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Estrazione completata!',
     emptyState: 'Seleziona un preset e clicca su Estrai dati.',
     errorPrefix: 'Errore:',
+    restrictedPageError: 'Impossibile estrarre questa pagina.',
+    noReadableTextError: 'Nessun testo leggibile trovato in questa pagina.',
   },
   ru: {
     appTitle: 'AI Web-to-Sheet',
@@ -246,6 +266,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Извлечение завершено!',
     emptyState: 'Выберите шаблон и нажмите «Извлечь данные».',
     errorPrefix: 'Ошибка:',
+    restrictedPageError: 'Эту страницу нельзя извлечь.',
+    noReadableTextError: 'На этой странице не найден читаемый текст.',
   },
   zh_TW: {
     appTitle: 'AI Web-to-Sheet',
@@ -263,6 +285,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: '擷取完成！',
     emptyState: '選擇預設並點擊「擷取資料」以預覽結果。',
     errorPrefix: '錯誤：',
+    restrictedPageError: '無法擷取此頁面。',
+    noReadableTextError: '此頁面找不到可讀取的文字。',
   },
   hi: {
     appTitle: 'AI Web-to-Sheet',
@@ -280,6 +304,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'निष्कर्षण पूरा हुआ!',
     emptyState: 'प्रीसेट चुनें और परिणाम देखने के लिए डेटा निकालें पर क्लिक करें।',
     errorPrefix: 'त्रुटि:',
+    restrictedPageError: 'इस पेज से डेटा नहीं निकाला जा सकता।',
+    noReadableTextError: 'इस पेज पर पढ़ने योग्य टेक्स्ट नहीं मिला।',
   },
   ar: {
     appTitle: 'AI Web-to-Sheet',
@@ -297,6 +323,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'اكتمل الاستخراج!',
     emptyState: 'اختر إعدادًا واضغط على استخراج البيانات للمعاينة.',
     errorPrefix: 'خطأ:',
+    restrictedPageError: 'لا يمكن استخراج هذه الصفحة.',
+    noReadableTextError: 'لم يتم العثور على نص قابل للقراءة في هذه الصفحة.',
   },
   id: {
     appTitle: 'AI Web-to-Sheet',
@@ -314,6 +342,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Ekstraksi selesai!',
     emptyState: 'Pilih preset dan klik Ekstrak Data untuk melihat pratinjau.',
     errorPrefix: 'Kesalahan:',
+    restrictedPageError: 'Halaman ini tidak dapat diekstrak.',
+    noReadableTextError: 'Tidak ada teks yang dapat dibaca di halaman ini.',
   },
   vi: {
     appTitle: 'AI Web-to-Sheet',
@@ -331,6 +361,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
     successStatus: 'Trích xuất hoàn tất!',
     emptyState: 'Chọn mẫu và nhấn Trích xuất dữ liệu để xem trước kết quả.',
     errorPrefix: 'Lỗi:',
+    restrictedPageError: 'Không thể trích xuất trang này.',
+    noReadableTextError: 'Không tìm thấy văn bản có thể đọc trên trang này.',
   },
 };
 

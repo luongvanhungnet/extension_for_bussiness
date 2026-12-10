@@ -188,7 +188,17 @@ describe('popup extract button', () => {
     ]);
     const mod = await setup();
     await mod.runExtraction();
-    expect(status()?.startsWith(en.errorPrefix)).toBe(true);
+    expect(status()).toBe(`${en.errorPrefix} ${en.restrictedPageError}`);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('shows localized error when page has no readable text', async () => {
+    (chrome.scripting.executeScript as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { result: '   ' },
+    ]);
+    const mod = await setup();
+    await mod.runExtraction();
+    expect(status()).toBe(`${en.errorPrefix} ${en.noReadableTextError}`);
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
