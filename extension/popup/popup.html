@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Web-to-Sheet</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-container">
+      <header class="popup-header">
+        <h1 id="app-title">AI Web-to-Sheet</h1>
+        <div class="locale-picker">
+          <label for="locale-select" id="language-label">Language</label>
+          <select id="locale-select"></select>
+        </div>
+      </header>
+
+      <section class="controls">
+        <label for="preset-select" id="preset-label">Extraction Preset</label>
+        <select id="preset-select">
+          <option value="ecommerce" id="preset-ecommerce">E-commerce Products</option>
+          <option value="jobs" id="preset-jobs">Job Listings</option>
+          <option value="leads" id="preset-leads">Business Leads</option>
+          <option value="custom" id="preset-custom">Custom Table</option>
+        </select>
+        <button id="extract-btn" type="button" class="primary-btn">Extract Data</button>
+      </section>
+
+      <p id="status-text" class="status-text">Select a preset and click Extract Data to preview results.</p>
+
+      <section class="preview-wrapper">
+        <table id="preview-table" class="preview-table" hidden>
+          <thead id="preview-head"></thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </section>
+
+      <footer class="export-actions">
+        <button id="copy-tsv-btn" type="button" disabled>Copy TSV</button>
+        <button id="download-csv-btn" type="button" disabled>Download CSV</button>
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

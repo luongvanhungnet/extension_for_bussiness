@@ -26,3 +26,18 @@ Each slice is an independent, testable vertical unit from UI/trigger to output.
 - **Scope:** `chrome.storage.local` URL+schema cache and `POST /api/v1/license/verify` (Lemon Squeezy/Polar).
 - **Acceptance Criteria:**
   - Tests verify cache hit skips API call and expired/invalid license keys return `valid: false`.
+
+## Slice 6: Extension Build & Bundle Pipeline (`scripts/build-extension.mjs`)
+- **Scope:** Bundle TypeScript entry points (`background`, `content`, `popup`) with `esbuild` and copy static assets (`manifest.json`, HTML/CSS, icons) into `dist/extension/`.
+- **Acceptance Criteria:**
+  - `npm run build` succeeds and outputs a loadable Chrome Extension in `dist/extension/`.
+
+## Slice 7: Complete Chrome Extension `manifest.json` & Wiring (`extension/`)
+- **Scope:** Add `action.default_popup`, `background.service_worker`, `icons` (16/48/128px), and `host_permissions` to `manifest.json`, and ensure popup/background/content entry points align with built paths.
+- **Acceptance Criteria:**
+  - Unit tests validate `manifest.json` required fields and asset/script paths.
+
+## Slice 8: Cloudflare Worker Deployment Config (`wrangler.toml`)
+- **Scope:** Add `wrangler.toml` targeting `worker/index.ts`, plus `dev:worker` and `deploy:worker` scripts in `package.json`.
+- **Acceptance Criteria:**
+  - `wrangler.toml` is valid and `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` all pass.

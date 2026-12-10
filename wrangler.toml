@@ -1,0 +1,3 @@
+name = "ai-web-to-sheet-worker"
+main = "worker/index.ts"
+compatibility_date = "2025-01-01"
