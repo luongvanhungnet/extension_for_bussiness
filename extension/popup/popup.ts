@@ -1,10 +1,16 @@
-import { formatCsv, formatTsv, type ExportRow } from './export.js';
+import { formatCsv, formatTsv } from './export.js';
 import { getSupportedLocales, t, type LocaleCode } from './i18n.js';
+import { cleanDomText } from '../content/dom-cleaner.js';
+import {
+  isPresetKey,
+  type ExtractMessage,
+  type ExtractResponse,
+  type ExtractionResult,
+} from '../../src/shared/messages.js';
 
-export interface ExtractionResult {
-  headers: string[];
-  rows: ExportRow[];
-}
+export type { ExtractionResult };
+
+const RESTRICTED_URL = /^(chrome|chrome-extension|edge|about|devtools|view-source):/i;
 
 let currentLocale: LocaleCode = 'en';
 let currentResult: ExtractionResult = { headers: [], rows: [] };
@@ -115,7 +121,62 @@ export function initPopup(): void {
     URL.revokeObjectURL(url);
   });
 
+  getElement<HTMLButtonElement>('extract-btn').addEventListener('click', () => {
+    void runExtraction();
+  });
+
   renderPreviewTable(currentResult);
+}
+
+function setStatus(text: string): void {
+  getElement('status-text').textContent = text;
+}
+
+async function readActiveTab(): Promise<{ url: string; content: string }> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !tab.url || RESTRICTED_URL.test(tab.url)) {
+    throw new Error('This page cannot be extracted.');
+  }
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: cleanDomText,
+  });
+  const content = typeof injection?.result === 'string' ? injection.result : '';
+  if (!content.trim()) {
+    throw new Error('No readable text found on this page.');
+  }
+  return { url: tab.url, content };
+}
+
+/** Runs the full extract flow: active tab -> DOM cleaner -> background/worker -> preview. */
+export async function runExtraction(): Promise<void> {
+  const extractBtn = getElement<HTMLButtonElement>('extract-btn');
+  const presetValue = getElement<HTMLSelectElement>('preset-select').value;
+  extractBtn.disabled = true;
+  setStatus(t(currentLocale, 'extractingStatus'));
+
+  try {
+    const { url, content } = await readActiveTab();
+    const message: ExtractMessage = {
+      type: 'EXTRACT',
+      url,
+      content,
+      preset: isPresetKey(presetValue) ? presetValue : 'custom',
+    };
+    const response = (await chrome.runtime.sendMessage(message)) as ExtractResponse | undefined;
+    if (!response) throw new Error('No response from background.');
+    if (!response.ok) throw new Error(response.error);
+
+    setExtractionResult(response.result);
+    setStatus(
+      response.result.rows.length > 0 ? t(currentLocale, 'successStatus') : t(currentLocale, 'emptyState'),
+    );
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    setStatus(`${t(currentLocale, 'errorPrefix')} ${reason}`);
+  } finally {
+    extractBtn.disabled = false;
+  }
 }
 
 export function setExtractionResult(result: ExtractionResult): void {

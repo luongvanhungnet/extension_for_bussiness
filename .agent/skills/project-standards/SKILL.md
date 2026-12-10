@@ -38,3 +38,9 @@ The extension must support user selection for the following 15 locales:
 - **Clean & Maintainable:** Write small, single-purpose functions with shallow nesting and clear naming so future updates are effortless.
 - **Optimize Early:** Minimize token usage (clean DOM before sending to AI), keep bundle size small, and design for low/zero-cost serverless execution.
 - **Lean Repository:** Keep the directory structure clean and organized. Remove unused imports, dead code, and temporary files immediately.
+
+## 5. Extract Message Contract
+- Shared types live in `src/shared/messages.ts` (`ExtractMessage`, `ExtractResponse`, `PRESET_SCHEMAS`, `normalizeRows`).
+- Flow: popup injects `cleanDomText` via `chrome.scripting.executeScript` -> `chrome.runtime.sendMessage({ type: 'EXTRACT', url, content, preset })` -> background (`createMessageHandler`: cache + quota) -> Worker `POST /api/v1/extract`.
+- Functions injected with `executeScript({ func })` must be self-contained (no module-scope references).
+- Worker URL is configured in `extension/background/config.ts` (`WORKER_BASE_URL`); never put API keys in the extension.
